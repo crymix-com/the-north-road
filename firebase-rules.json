@@ -1,0 +1,42 @@
+{
+  "rules": {
+    "severnaya-tropa-v1": {
+      "players": {
+        ".read": true,
+        "$key": {
+          ".write": "!data.exists()",
+          ".validate": "$key.length >= 4 && $key.length <= 64 && newData.hasChildren(['nick']) && newData.child('nick').isString() && newData.child('nick').val().length >= 2 && newData.child('nick').val().length <= 16",
+          "nick": {
+            ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 16"
+          },
+          "normal": {
+            ".write": "!data.exists() || (data.child('dist').isNumber() && newData.child('dist').isNumber() && newData.child('dist').val() > data.child('dist').val())",
+            ".validate": "newData.hasChildren(['dist', 'crashes', 'date']) && newData.child('dist').isNumber() && newData.child('dist').val() >= 0 && newData.child('dist').val() <= 1000000 && newData.child('crashes').isNumber() && newData.child('crashes').val() >= 0 && newData.child('crashes').val() <= 1000000 && newData.child('date').isNumber() && newData.child('date').val() > 0",
+            "dist": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+            },
+            "crashes": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+            },
+            "date": {
+              ".validate": "newData.isNumber() && newData.val() > 0"
+            }
+          },
+          "lofi": {
+            ".write": "!data.exists() || (data.child('dist').isNumber() && newData.child('dist').isNumber() && newData.child('dist').val() > data.child('dist').val())",
+            ".validate": "newData.hasChildren(['dist', 'crashes', 'date']) && newData.child('dist').isNumber() && newData.child('dist').val() >= 0 && newData.child('dist').val() <= 1000000 && newData.child('crashes').isNumber() && newData.child('crashes').val() >= 0 && newData.child('crashes').val() <= 1000000 && newData.child('date').isNumber() && newData.child('date').val() > 0",
+            "dist": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+            },
+            "crashes": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+            },
+            "date": {
+              ".validate": "newData.isNumber() && newData.val() > 0"
+            }
+          }
+        }
+      }
+    }
+  }
+}
