@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Северная тропа — ночной бесконечный спуск</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230b1220'/%3E%3Cpath d='M8 2 L12 12 H4 Z' fill='%232d6a5a'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div class="panel speed">
+      <div class="value"><span id="spd">0</span><span class="unit">км/ч</span></div>
+      <div class="bar"><i id="spdbar"></i></div>
+    </div>
+    <div class="panel info">
+      <div class="row"><span class="label">Дистанция</span><span class="val"><span id="dist">0</span> м</span></div>
+      <div class="row"><span class="label">Биом</span><span class="val" id="biome">Северный лес</span></div>
+      <div class="row"><span class="label">Игрок</span><span class="val" id="hudNick">—</span></div>
+      <div class="row"><span class="label">Аварии</span><span class="val" id="crashes">0</span></div>
+    </div>
+    <div class="panel warn" id="offroad">Обочина · вязкий снег</div>
+    <div class="panel warn drift" id="drift">Занос · снег из-под колёс</div>
+  </div>
+
+  <div id="music" aria-label="Музыкальный плеер">
+    <div class="mhead">
+      <span class="mnote" aria-hidden="true">♪</span>
+      <div class="mmeta">
+        <div id="mtitle">Тихий снег</div>
+        <div id="martist">нажми ▶ или «В лес»</div>
+      </div>
+      <button class="mbtn play" id="mPlay" type="button" title="Играть (P)" aria-label="Играть">▶</button>
+    </div>
+    <div class="mrow">
+      <button class="mbtn sm" id="mPrev" type="button" title="Предыдущий трек" aria-label="Предыдущий трек">⏮</button>
+      <button class="mbtn sm" id="mNext" type="button" title="Следующий трек (N)" aria-label="Следующий трек">⏭</button>
+      <button class="mbtn sm" id="mMute" type="button" title="Без звука (M)" aria-label="Звук">🔊</button>
+      <input id="mVol" type="range" min="0" max="100" value="55" aria-label="Громкость музыки" />
+      <button class="mbtn sm" id="mListBtn" type="button" title="Плейлист" aria-label="Плейлист" aria-expanded="false">≡</button>
+    </div>
+    <div id="mList" hidden>
+      <div class="mlist-title" id="mListName">Северная тропа · зимний плейлист</div>
+      <ol id="mTracks"></ol>
+      <label class="madd" for="mFiles">＋ свои треки (mp3 / ogg / m4a / wav)</label>
+      <input id="mFiles" type="file" accept="audio/*" multiple hidden />
+    </div>
+  </div>
+
+  <div id="crash">
+    <div class="crash-title">АВАРИЯ</div>
+    <div class="crash-sub" id="crashSub">врезался в сосну</div>
+  </div>
+
+  <button id="pauseBtn" type="button" aria-label="Пауза" title="Пауза (Esc)">❚❚<span>пауза</span></button>
+
+  <div id="pause" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" hidden>
+    <div class="pause-card">
+      <div class="pause-kicker">Заезд остановлен</div>
+      <h2 id="pauseTitle">Пауза</h2>
+      <div class="pause-stats" id="pauseStats"></div>
+      <div class="pause-vol">
+        <button class="mbtn sm" id="pMute" type="button" title="Звук" aria-label="Звук">🔊</button>
+        <input id="pVol" type="range" min="0" max="100" value="55" aria-label="Громкость музыки" />
+        <span id="pVolVal">55%</span>
+      </div>
+      <div class="pause-actions">
+        <button id="resumeBtn" type="button">Продолжить</button>
+        <button id="exitBtn" type="button">Выйти в меню</button>
+      </div>
+      <div class="pause-hint"><kbd>Esc</kbd> — снять паузу · музыку и громкость можно настроить здесь</div>
+    </div>
+  </div>
+
+  <div id="touch" aria-hidden="true">
+    <div class="tpad">
+      <button class="tbtn" data-key="ArrowLeft" aria-label="Руль влево">◀<small>влево</small></button>
+      <button class="tbtn" data-key="ArrowRight" aria-label="Руль вправо">▶<small>вправо</small></button>
+    </div>
+    <div class="tpad">
+      <button class="tbtn" data-key="ArrowDown" aria-label="Тормоз">▼<small>тормоз</small></button>
+      <button class="tbtn gas" data-key="ArrowUp" aria-label="Педали">▲<small>педали</small></button>
+    </div>
+  </div>
+
+  <div id="overlay">
+    <div class="start-wrap">
+      <div class="card start-card">
+        <div class="kicker">ночной спуск · −34° · бесконечная тропа</div>
+        <h1>СЕВЕРНАЯ ТРОПА</h1>
+        <p class="sub">Бесконечный спуск по лесной колее: крутые повороты, шиканы и слалом, развилки с указателями, перекрёстки, мосты через замёрзшие реки и 300-метровые мега-мосты с трамплином каждые 5 км, заносы и тёплые фонари в снежном тумане</p>
+
+        <div class="modes" role="group" aria-label="Режим игры">
+          <button class="mode active" type="button" data-mode="normal" aria-pressed="true">
+            <b>Спуск</b>
+            <small>быстрый · заносы и трамплины · до 108 км/ч</small>
+          </button>
+          <button class="mode" type="button" data-mode="lofi" aria-pressed="false">
+            <b>Тихий вечер · Lo-Fi</b>
+            <small>спокойный темп · шире тропа · сумерки и медленный снег</small>
+          </button>
+        </div>
+
+        <div class="keys">
+          <div><kbd>A</kbd><kbd>D</kbd><span>или</span><kbd>←</kbd><kbd>→</kbd><em>руление — линию держишь сам</em></div>
+          <div><kbd>W</kbd><span>или</span><kbd>↑</kbd><em>держи — педали; отпустил — байк катится дальше по инерции</em></div>
+          <div><kbd>S</kbd><span>или</span><kbd>↓</kbd><em>тормоз · с рулём на скорости — занос</em></div>
+          <div class="hotkeys"><kbd>Esc</kbd><span>пауза</span><kbd>L</kbd><span>режим</span><kbd>P</kbd><span>плеер</span><kbd>M</kbd><span>звук</span><kbd>N</kbd><span>трек</span><kbd>[</kbd><kbd>]</kbd><span>громкость</span></div>
+          <div class="touchline"><b>Телефон или мышь:</b> экранные кнопки внизу — руль слева, педали и тормоз справа; кнопка «Пауза» — сверху справа (в паузе можно убавить звук или выйти в меню); плеер — справа вверху (на узком экране — над кнопками)</div>
+        </div>
+
+        <form id="nickForm" class="nickform" autocomplete="off" novalidate>
+          <label class="nicklabel" for="nickInput">Твой ник для таблицы лидеров</label>
+          <input id="nickInput" name="nick" type="text" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Например, Снежный Волк" aria-describedby="nickHint" />
+          <div class="nickhint" id="nickHint" role="status">Впиши ник (2–16 символов) — без него заезд не начнётся</div>
+          <button id="startBtn" type="submit" disabled>В лес</button>
+        </form>
+      </div>
+
+      <aside class="card board-card" id="leaderboard" aria-label="Таблица лидеров">
+        <div class="lb-head">
+          <div class="lb-cup" aria-hidden="true">🏆</div>
+          <div>
+            <div class="lb-title">Таблица лидеров</div>
+            <div class="lb-sub">Лучшая дистанция по нику</div>
+          </div>
+        </div>
+        <div class="lb-tabs" role="group" aria-label="Режим таблицы">
+          <button class="lb-tab active" type="button" data-lbmode="normal" aria-pressed="true">Спуск</button>
+          <button class="lb-tab" type="button" data-lbmode="lofi" aria-pressed="false">Тихий вечер · Lo-Fi</button>
+        </div>
+        <ol class="lb-list" id="lbList" aria-live="polite"></ol>
+        <div class="lb-empty" id="lbEmpty">
+          <b>Пока пусто</b>
+          <span>Впиши ник, прокатись — и станешь первым в таблице.</span>
+        </div>
+        <div class="lb-foot" id="lbFoot">Лучшая дистанция ника в каждом режиме. Рекорды хранятся в этом браузере.</div>
+        <div class="lb-status" id="lbStatus" hidden></div>
+      </aside>
+    </div>
+  </div>
+
+  <div id="fatal" hidden></div>
+  <script src="js/online-config.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
